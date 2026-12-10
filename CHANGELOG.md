@@ -6,6 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Added
+- Session attributes `cost`, `energyUsage` and `chargingConfiguration`: the session cost over all tariffs as shown in the Evnex app (grid at the import rate, solar at the export rate), its energy split per tariff, and the tariffs that applied. The legacy `totalCost` prices only grid energy at a single flat rate (#129).
 ### Changed
 ### Removed
 

@@ -3,7 +3,13 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from evnex.schema.v3.cost import EvnexElectricityCost, EvnexElectricityCostTotal
+from evnex.schema.v3.cost import (
+    EvnexChargingConfiguration,
+    EvnexElectricityCost,
+    EvnexElectricityCostTotal,
+    EvnexSessionCost,
+    EvnexSessionEnergyUsage,
+)
 from evnex.schema.v3.relationships import EvnexRelationships
 
 
@@ -122,8 +128,14 @@ class EvnexChargePointSessionAttributes(BaseModel):
     totalChargingTime: float | None = None
     totalDuration: float | None = None
     totalEnergyUsage: EvnexEnergyUsage | None = None
+    # Legacy: grid energy only, at a single flat rate. Prefer cost.
     totalCost: EvnexElectricityCostTotal | None = None
     totalPowerUsage: float | None = None
+    # Cost and energy split over all tariffs (grid and solar), as shown in the
+    # Evnex app; absent on older sessions
+    cost: EvnexSessionCost | None = None
+    energyUsage: EvnexSessionEnergyUsage | None = None
+    chargingConfiguration: EvnexChargingConfiguration | None = None
     transaction: EvnexEnergyTransaction | None = None
 
 
