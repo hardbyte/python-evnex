@@ -67,6 +67,7 @@ class FakeCognito:
             side_effect=self._block,
             return_value={"CodeDeliveryDetails": {"Destination": "b***@e***"}},
         )
+        self.client.revoke_token = MagicMock(side_effect=self._block)
 
     @staticmethod
     def _block(*args, **kwargs):

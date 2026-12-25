@@ -50,6 +50,18 @@ CHALLENGE_SMS_MFA = "SMS_MFA"
 # clock skew between us and the API
 EXPIRY_SKEW = timedelta(seconds=30)
 
+# Cognito errors that mean the session itself is dead. Anything else (throttling,
+# an internal error) is transient, and must not send the user to a password prompt.
+_SESSION_REJECTED_CODES = frozenset(
+    {
+        "InvalidParameterException",
+        "NotAuthorizedException",
+        "PasswordResetRequiredException",
+        "UserNotConfirmedException",
+        "UserNotFoundException",
+    }
+)
+
 TokenUpdateCallback = Callable[["TokenSet"], Awaitable[None]]
 
 _T = TypeVar("_T")
@@ -327,6 +339,8 @@ class EvnexAuth:
 
         :raises ReauthenticationRequiredError: no refresh token, or Cognito
             rejected it
+        :raises botocore.exceptions.ClientError: a transient Cognito failure;
+            the session is still intact and the call may be retried
         """
         async with self._lock:
             current = self._tokens
@@ -354,6 +368,8 @@ class EvnexAuth:
             try:
                 tokens = await asyncio.to_thread(_renew)
             except botocore.exceptions.ClientError as err:
+                if _error_code(err) not in _SESSION_REJECTED_CODES:
+                    raise
                 raise ReauthenticationRequiredError(_error_message(err)) from err
             except WarrantException as err:
                 # The renewed tokens failed pycognito's verification; the
@@ -363,6 +379,38 @@ class EvnexAuth:
                 raise ReauthenticationRequiredError(str(err)) from err
             await self._store_tokens(tokens)
             return tokens
+
+    async def sign_out(self) -> None:
+        """Revoke the refresh token and discard the session.
+
+        Discarding tokens locally is not enough: a copied refresh token stays
+        usable for as long as Cognito honours it. The local session is dropped
+        even if revocation fails. An access token that was already issued may
+        still be accepted by the API until it expires.
+
+        on_token_update is not called; the application must delete whatever it
+        persisted.
+
+        :raises EvnexAuthError: Cognito did not revoke the token
+        """
+        async with self._lock:
+            tokens, self._tokens = self._tokens, None
+            if tokens is None or tokens.refresh_token is None:
+                return
+            refresh_token = tokens.refresh_token
+
+            def _revoke() -> None:
+                self._ensure_cognito().client.revoke_token(
+                    Token=refresh_token,
+                    ClientId=self._config.EVNEX_COGNITO_CLIENT_ID,
+                )
+
+            try:
+                await asyncio.to_thread(_revoke)
+            except botocore.exceptions.ClientError as err:
+                raise EvnexAuthError(_error_message(err)) from err
+            except botocore.exceptions.BotoCoreError as err:
+                raise EvnexAuthError(str(err)) from err
 
     async def _run_user_pool_op(
         self,
@@ -665,6 +713,10 @@ class EvnexHttpxAuth(httpx.Auth):
 
     def sync_auth_flow(self, request: httpx.Request):
         raise RuntimeError("EvnexHttpxAuth only supports async clients")
+
+
+def _error_code(err: botocore.exceptions.ClientError) -> str:
+    return str(err.response.get("Error", {}).get("Code", ""))
 
 
 def _error_message(err: botocore.exceptions.ClientError) -> str:

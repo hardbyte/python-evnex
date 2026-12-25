@@ -1,12 +1,11 @@
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel
-
+from evnex.schema.base import EvnexModel
 from evnex.schema.cost import EvnexCost
 
 
-class EvnexOrgBrief(BaseModel):
+class EvnexOrgBrief(EvnexModel):
     id: str
     isDefault: bool
     role: int
@@ -19,7 +18,7 @@ class EvnexOrgBrief(BaseModel):
     namespacePrefix: str | None = None
 
 
-class EvnexOrgInsightEntry(BaseModel):
+class EvnexOrgInsightEntry(EvnexModel):
     carbonOffset: float
     carbonUsage: float | None = None
     cost: EvnexCost
@@ -31,11 +30,11 @@ class EvnexOrgInsightEntry(BaseModel):
     startDate: datetime
 
 
-class EvnexInsightAttributeWrapper(BaseModel):
+class EvnexInsightAttributeWrapper(EvnexModel):
     attributes: EvnexOrgInsightEntry
 
 
-class EvnexOrgSummaryStatus(BaseModel):
+class EvnexOrgSummaryStatus(EvnexModel):
     charging: int
     available: int
     disabled: int
@@ -45,9 +44,9 @@ class EvnexOrgSummaryStatus(BaseModel):
     reserved: int
 
 
-class EvnexGetOrgInsights(BaseModel):
+class EvnexGetOrgInsights(EvnexModel):
     data: list[EvnexInsightAttributeWrapper]
 
 
-class EvnexGetOrgSummaryStatusResponse(BaseModel):
+class EvnexGetOrgSummaryStatusResponse(EvnexModel):
     data: EvnexOrgSummaryStatus

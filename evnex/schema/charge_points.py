@@ -2,8 +2,9 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
+from evnex.schema.base import EvnexModel
 from evnex.schema.cost import EvnexCost
 
 
@@ -47,7 +48,7 @@ class AntiSleepState(StrEnum):
     NA = "NA"
 
 
-class ChargePointStatus(BaseModel):
+class ChargePointStatus(EvnexModel):
     chargeNow: bool
     chargingLogic: ChargingLogic
     chargingCurrentControl: ChargingCurrentControl
@@ -55,7 +56,7 @@ class ChargePointStatus(BaseModel):
     AntiSleep: AntiSleepState
 
 
-class EvnexChargePointConnectorMeter(BaseModel):
+class EvnexChargePointConnectorMeter(EvnexModel):
     powerType: str  # "AC_1_PHASE"
     updatedDate: datetime
     power: float
@@ -63,12 +64,12 @@ class EvnexChargePointConnectorMeter(BaseModel):
     frequency: float
 
 
-class Coordinates(BaseModel):
+class Coordinates(EvnexModel):
     latitude: float
     longitude: float
 
 
-class EvnexAddress(BaseModel):
+class EvnexAddress(EvnexModel):
     address1: str
     address2: str | None = None
     address3: str | None = None
@@ -78,7 +79,7 @@ class EvnexAddress(BaseModel):
     country: str
 
 
-class EvnexLocation(BaseModel):
+class EvnexLocation(EvnexModel):
     id: str
     name: str
     createdDate: datetime
@@ -88,7 +89,7 @@ class EvnexLocation(BaseModel):
     chargePointCount: int
 
 
-class EvnexChargePointConnector(BaseModel):
+class EvnexChargePointConnector(EvnexModel):
     powerType: str  # AC_1_PHASE
     connectorId: str
     evseId: str
@@ -103,45 +104,45 @@ class EvnexChargePointConnector(BaseModel):
     meter: EvnexChargePointConnectorMeter | None = None
 
 
-class EvnexChargePointDetails(BaseModel):
+class EvnexChargePointDetails(EvnexModel):
     model: str
     vendor: str
     firmware: str
     iccid: str | None = None
 
 
-class EvnexChargePointSolarConfig(BaseModel):
+class EvnexChargePointSolarConfig(EvnexModel):
     solarWithSchedule: bool
     powerSensorInstalled: bool
     solarStartExportPower: float
     solarStopImportPower: float
 
 
-class EvnexChargePointOverrideConfig(BaseModel):
+class EvnexChargePointOverrideConfig(EvnexModel):
     chargeNow: bool | Literal["NotSupported"]
 
 
-class EvnexChargePointStatus(BaseModel):
+class EvnexChargePointStatus(EvnexModel):
     commandResultStatus: str
     chargePointStatus: ChargePointStatus | None = None
 
 
-class EvnexChargePointStatusResponse(BaseModel):
+class EvnexChargePointStatusResponse(EvnexModel):
     data: EvnexChargePointStatus
 
 
-class EvnexChargePointEnergyMeterReading(BaseModel):
+class EvnexChargePointEnergyMeterReading(EvnexModel):
     timestamp: datetime
     chargingActivePower: float
     supplyActivePower: float
 
 
-class EvnexChargePointEnergyMeterReadingResponse(BaseModel):
+class EvnexChargePointEnergyMeterReadingResponse(EvnexModel):
     data: EvnexChargePointEnergyMeterReading
     status: str
 
 
-class EvnexChargePointBase(BaseModel):
+class EvnexChargePointBase(EvnexModel):
     # Attributes shared by brief and detail endpoints
     id: str
     createdDate: datetime
@@ -163,36 +164,36 @@ class EvnexChargePoint(EvnexChargePointBase):
     needsRegistrationInformation: bool
 
 
-class EvnexGetChargePointsItem(BaseModel):
+class EvnexGetChargePointsItem(EvnexModel):
     items: list[EvnexChargePoint]
 
 
-class EvnexGetChargePointsResponse(BaseModel):
+class EvnexGetChargePointsResponse(EvnexModel):
     data: EvnexGetChargePointsItem
 
 
-class EvnexElectricityCostSegment(BaseModel):
+class EvnexElectricityCostSegment(EvnexModel):
     cost: float
     start: float
 
 
-class EvnexChargeProfileSegment(BaseModel):
+class EvnexChargeProfileSegment(EvnexModel):
     limit: int
     start: int
 
 
-class EvnexElectricityCost(BaseModel):
+class EvnexElectricityCost(EvnexModel):
     currency: str
     duration: int | None = None
     costs: list[EvnexElectricityCostSegment]
 
 
-class EvnexChargePointConfiguration(BaseModel):
+class EvnexChargePointConfiguration(EvnexModel):
     maxCurrent: float
     plugAndCharge: bool
 
 
-class EvnexChargePointLoadSchedule(BaseModel):
+class EvnexChargePointLoadSchedule(EvnexModel):
     duration: int
     enabled: bool
     timezone: str
@@ -207,11 +208,11 @@ class EvnexChargePointDetail(EvnexChargePointBase):
     connectors: list[EvnexChargePointConnector]
 
 
-class EvnexGetChargePointDetailResponse(BaseModel):
+class EvnexGetChargePointDetailResponse(EvnexModel):
     data: EvnexChargePointDetail
 
 
-class EvnexChargePointTransaction(BaseModel):
+class EvnexChargePointTransaction(EvnexModel):
     id: str
     connectorId: str
     endDate: datetime | None = None
@@ -223,9 +224,9 @@ class EvnexChargePointTransaction(BaseModel):
     electricityCost: EvnexCost | None = None
 
 
-class EvnexChargePointTransactions(BaseModel):
+class EvnexChargePointTransactions(EvnexModel):
     items: list[EvnexChargePointTransaction]
 
 
-class EvnexGetChargePointTransactionsResponse(BaseModel):
+class EvnexGetChargePointTransactionsResponse(EvnexModel):
     data: EvnexChargePointTransactions

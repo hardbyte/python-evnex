@@ -22,6 +22,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 import httpx
+from botocore.exceptions import ClientError
 from pydantic import ValidationError
 
 from evnex.cli._auth import (
@@ -113,6 +114,9 @@ def main(argv: list[str] | None = None) -> None:
         asyncio.run(handler(args))
     except EvnexAuthError as err:
         print(f"Authentication error: {err}", file=sys.stderr)
+        sys.exit(1)
+    except ClientError as err:
+        print(f"Sign-in service request failed: {err}", file=sys.stderr)
         sys.exit(1)
     except httpx.HTTPError as err:
         print(f"API request failed: {err}", file=sys.stderr)

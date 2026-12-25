@@ -21,6 +21,7 @@ import httpx
 
 from evnex.api import Evnex
 from evnex.cli._auth import signed_in_auth
+from evnex.cli._output import echo
 from evnex.schema.charge_points import EvnexChargePoint
 from evnex.schema.v3.charge_points import EvnexChargePointSession
 from evnex.schema.v3.locations import EvnexLocation
@@ -35,7 +36,7 @@ def _positive_int(value: str) -> int:
 
 def _abort(message: str, code: int) -> NoReturn:
     """Print a diagnostic to stderr and exit with the given status."""
-    print(message, file=sys.stderr)
+    echo(message, err=True)
     sys.exit(code)
 
 
@@ -129,7 +130,7 @@ def _print_table(headers: list[str], rows: list[list[str]]) -> None:
         for index, cell in enumerate(row):
             widths[index] = max(widths[index], len(cell))
     for row in [headers, *rows]:
-        print("  ".join(cell.ljust(widths[index]) for index, cell in enumerate(row)))
+        echo("  ".join(cell.ljust(widths[index]) for index, cell in enumerate(row)))
 
 
 def _latest_session(
@@ -200,7 +201,7 @@ async def cmd_live_status(args: argparse.Namespace) -> None:
         if not blocks:
             print("No charge points found", file=sys.stderr)
             return
-        print("\n\n".join("\n".join(block) for block in blocks))
+        echo("\n\n".join("\n".join(block) for block in blocks))
 
 
 async def cmd_charge_points_list(args: argparse.Namespace) -> None:
@@ -228,23 +229,23 @@ async def cmd_charge_points_show(args: argparse.Namespace) -> None:
             print(json.dumps(attributes.model_dump(mode="json"), indent=2))
             return
 
-        print(f"{attributes.name} ({attributes.serial})")
-        print(f"  Model: {attributes.model}")
-        print(f"  Firmware: {attributes.firmware}")
-        print(f"  Serial: {attributes.serial}")
-        print(f"  Network status: {attributes.networkStatus}")
+        echo(f"{attributes.name} ({attributes.serial})")
+        echo(f"  Model: {attributes.model}")
+        echo(f"  Firmware: {attributes.firmware}")
+        echo(f"  Serial: {attributes.serial}")
+        echo(f"  Network status: {attributes.networkStatus}")
         for connector in attributes.connectors:
-            print(
+            echo(
                 f"  Connector {connector.connectorId} "
                 f"({connector.connectorType}): {connector.ocppStatus}"
             )
             if connector.meter is not None:
-                print(f"    Charging power: {_kw(connector.meter.power)}")
+                echo(f"    Charging power: {_kw(connector.meter.power)}")
                 if connector.meter.supplyActivePower is not None:
-                    print(f"    Grid power: {_kw(connector.meter.supplyActivePower)}")
+                    echo(f"    Grid power: {_kw(connector.meter.supplyActivePower)}")
         schedule = attributes.profiles.chargeSchedule
         enabled = "enabled" if schedule is not None and schedule.enabled else "disabled"
-        print(f"  Charge schedule: {enabled}")
+        echo(f"  Charge schedule: {enabled}")
 
 
 async def cmd_sessions_list(args: argparse.Namespace) -> None:
@@ -343,7 +344,7 @@ async def cmd_charge_now(args: argparse.Namespace) -> None:
         charge_points = await _list_charge_points(client)
         charge_point = _resolve_one(charge_points, args.charge_point)
         await client.set_charge_point_override(charge_point.id, charge_now=True)
-        print(f"Charging now on {charge_point.name} ({charge_point.serial})")
+        echo(f"Charging now on {charge_point.name} ({charge_point.serial})")
 
 
 async def cmd_charge_auto(args: argparse.Namespace) -> None:
@@ -351,7 +352,7 @@ async def cmd_charge_auto(args: argparse.Namespace) -> None:
         charge_points = await _list_charge_points(client)
         charge_point = _resolve_one(charge_points, args.charge_point)
         await client.set_charge_point_override(charge_point.id, charge_now=False)
-        print(
+        echo(
             f"Returned {charge_point.name} ({charge_point.serial}) "
             "to its charging schedule"
         )
@@ -374,7 +375,7 @@ async def cmd_charge_stop(args: argparse.Namespace) -> None:
             # The API answers a stop with no active session as a 504 that
             # surfaces as a read timeout.
             _abort(f"No active charging session on {charge_point.name} to stop.", 1)
-        print(f"Stopped charging on {charge_point.name} ({charge_point.serial})")
+        echo(f"Stopped charging on {charge_point.name} ({charge_point.serial})")
 
 
 async def cmd_schedule_show(args: argparse.Namespace) -> None:
@@ -390,14 +391,14 @@ async def cmd_schedule_show(args: argparse.Namespace) -> None:
             return
 
         if schedule is None:
-            print(f"No charge schedule configured for {charge_point.name}")
+            echo(f"No charge schedule configured for {charge_point.name}")
             return
-        print(
+        echo(
             f"Charge schedule for {charge_point.name}: "
             f"{'enabled' if schedule.enabled else 'disabled'}"
         )
         for period in schedule.chargingSchedulePeriods:
-            print(f"  {_fmt_period(period.startPeriod)}  {period.limit:g} A")
+            echo(f"  {_fmt_period(period.startPeriod)}  {period.limit:g} A")
 
 
 def add_resource_commands(

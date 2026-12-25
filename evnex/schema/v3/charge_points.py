@@ -1,13 +1,14 @@
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 
+from evnex.schema.base import EvnexModel
 from evnex.schema.v3.cost import EvnexElectricityCost, EvnexElectricityCostTotal
 from evnex.schema.v3.relationships import EvnexRelationships
 
 
-class EvnexEnergyTransaction(BaseModel):
+class EvnexEnergyTransaction(EvnexModel):
     meterStart: float
     startDate: datetime
     meterStop: float | None = None
@@ -15,37 +16,37 @@ class EvnexEnergyTransaction(BaseModel):
     reason: str | None = None
 
 
-class EvnexEnergyUsage(BaseModel):
+class EvnexEnergyUsage(EvnexModel):
     total: float
     distributionByTariff: Any = None
     distributionByEnergySource: Any = None
 
 
-class EvnexChargeSchedulePeriod(BaseModel):
+class EvnexChargeSchedulePeriod(EvnexModel):
     limit: float
     startPeriod: float
 
 
-class EvnexChargeSchedule(BaseModel):
+class EvnexChargeSchedule(EvnexModel):
     enabled: bool
     chargingSchedulePeriods: list[EvnexChargeSchedulePeriod]
 
 
-class EvnexChargeProfile(BaseModel):
+class EvnexChargeProfile(EvnexModel):
     chargeSchedule: EvnexChargeSchedule | None = None
 
 
-class EvnexChargePointFeature(BaseModel):
+class EvnexChargePointFeature(EvnexModel):
     unlocked: bool
 
 
-class EvnexChargePointFeatures(BaseModel):
+class EvnexChargePointFeatures(EvnexModel):
     PowerSensor: EvnexChargePointFeature
     Solar: EvnexChargePointFeature
     VehicleIntegration: EvnexChargePointFeature
 
 
-class EvnexChargePointConnectorMeter(BaseModel):
+class EvnexChargePointConnectorMeter(EvnexModel):
     currentL1: float | None = None
     currentL2: float | None = None
     currentL3: float | None = None
@@ -62,7 +63,7 @@ class EvnexChargePointConnectorMeter(BaseModel):
     voltageL3N: float | None = None
 
 
-class EvnexChargePointConnector(BaseModel):
+class EvnexChargePointConnector(EvnexModel):
     evseId: str
     connectorFormat: str  # CABLE
     connectorType: str
@@ -76,14 +77,14 @@ class EvnexChargePointConnector(BaseModel):
     maxAmperage: float
 
 
-class EvnexChargePointConnectionConfiguration(BaseModel):
+class EvnexChargePointConnectionConfiguration(EvnexModel):
     automaticallyManaged: bool
     preferredConnectionType: str  # Cell
     updatedDate: datetime
     wifiConnected: bool
 
 
-class EvnexChargePointDetail(BaseModel):
+class EvnexChargePointDetail(EvnexModel):
     connectors: list[EvnexChargePointConnector]
     createdDate: datetime
     electricityCost: EvnexElectricityCost
@@ -106,7 +107,7 @@ class EvnexChargePointDetail(BaseModel):
     isSolarEnabled: bool | None = None
 
 
-class EvnexChargePointSessionAttributes(BaseModel):
+class EvnexChargePointSessionAttributes(EvnexModel):
     totalCarbonUsage: float | None = None
     chargingStarted: datetime | None = None
     chargingStopped: datetime | None = None
@@ -127,12 +128,12 @@ class EvnexChargePointSessionAttributes(BaseModel):
     transaction: EvnexEnergyTransaction | None = None
 
 
-class EvnexChargePointSession(BaseModel):
+class EvnexChargePointSession(EvnexModel):
     attributes: EvnexChargePointSessionAttributes
     id: str
     type: str
     relationships: EvnexRelationships | None = None
 
 
-class EvnexGetChargePointSessionsResponse(BaseModel):
+class EvnexGetChargePointSessionsResponse(EvnexModel):
     data: list[EvnexChargePointSession]

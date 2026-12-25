@@ -6,7 +6,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Added
+- `EvnexAuth.sign_out()` revokes the refresh token; `evnex auth logout` now uses it.
 ### Changed
+- Validation errors no longer quote the API response, and unsuccessful response
+  bodies are logged at DEBUG instead of WARNING, to keep account data out of logs.
+- Identifiers are encoded as a single URL path segment.
+- A throttled or failing sign-in service no longer ends the session. `force_refresh`
+  raises `ReauthenticationRequiredError` only when Cognito rejects the session, and
+  lets other `ClientError`s through.
+- The CLI replaces control characters in names that come from the API.
 ### Removed
 
 ## 0.4.5 - 2024-08-21

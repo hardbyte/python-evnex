@@ -151,7 +151,7 @@ export EVNEX_CLIENT_PASSWORD=<your password>
 
 uvx evnex auth login                 # sign in (uses cached tokens when valid)
 uvx evnex auth status                # signed-in user, session, and MFA state
-uvx evnex auth logout                # forget the cached session
+uvx evnex auth logout                # revoke and delete the cached session
 uvx evnex auth mfa enable            # enroll a TOTP device and turn MFA on
 uvx evnex auth mfa disable           # turn MFA off entirely
 uvx evnex auth change-password       # change your password (prompts)

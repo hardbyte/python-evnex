@@ -1,6 +1,6 @@
-from pydantic import BaseModel
+from evnex.schema.base import EvnexModel
 
 
-class EvnexCommandResponse(BaseModel):
+class EvnexCommandResponse(EvnexModel):
     message: str | None = None
     status: str  # Accepted

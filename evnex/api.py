@@ -1,5 +1,6 @@
 import logging
 from importlib.metadata import PackageNotFoundError, version
+from urllib.parse import quote
 from warnings import warn
 
 import pydantic
@@ -87,6 +88,17 @@ def api_retry(*extra_non_retryable: type[BaseException]):
     )
 
 
+def _segment(value: str) -> str:
+    """Encode an identifier as exactly one URL path segment.
+
+    httpx resolves "..", so an unencoded identifier could redirect an
+    authenticated request, including a charger command, to another endpoint.
+    """
+    if value in ("", ".", ".."):
+        raise EvnexConfigurationError(f"Invalid identifier {value!r}")
+    return quote(value, safe="")
+
+
 class Evnex:
     def __init__(
         self,
@@ -156,9 +168,9 @@ class Evnex:
                 "Request still unauthorized after refreshing the session"
             )
         if not response.is_success:
-            logger.warning(
-                f"Unsuccessful request\n{response.status_code}\n{response.text}"
-            )
+            # Bodies can carry account data, so they stay out of default logs
+            logger.warning("Unsuccessful request: HTTP %s", response.status_code)
+            logger.debug("Unsuccessful response body: %s", response.text)
         response.raise_for_status()
 
     async def _check_api_response(self, response):
@@ -194,7 +206,7 @@ class Evnex:
         org_id = self._resolve_org_id(org_id)
         r = await self._request(
             "GET",
-            f"/v2/apps/organisations/{org_id}/charge-points",
+            f"/v2/apps/organisations/{_segment(org_id)}/charge-points",
         )
         json_data = await self._check_api_response(r)
         return EvnexGetChargePointsResponse.model_validate(json_data).data.items
@@ -206,7 +218,7 @@ class Evnex:
         org_id = self._resolve_org_id(org_id)
         r = await self._request(
             "GET",
-            f"/organisations/{org_id}/summary/insights",
+            f"/organisations/{_segment(org_id)}/summary/insights",
             params={"days": days, "tz-offset": tz_offset},
         )
         json_data = await self._check_api_response(r)
@@ -221,7 +233,7 @@ class Evnex:
         org_id = self._resolve_org_id(org_id)
         r = await self._request(
             "GET",
-            f"/v2/apps/organisations/{org_id}/summary/status",
+            f"/v2/apps/organisations/{_segment(org_id)}/summary/status",
         )
         json_data = await self._check_api_response(r)
         return EvnexGetOrgSummaryStatusResponse.model_validate(json_data).data
@@ -231,7 +243,7 @@ class Evnex:
         org_id = self._resolve_org_id(org_id)
         r = await self._request(
             "GET",
-            f"/v2/apps/organisations/{org_id}/locations",
+            f"/v2/apps/organisations/{_segment(org_id)}/locations",
         )
         json_data = await self._check_api_response(r)
         return EvnexGetLocationsResponse.model_validate(json_data).data
@@ -250,7 +262,7 @@ class Evnex:
         org_id = self._resolve_org_id(org_id)
         r = await self._request(
             "GET",
-            f"/organisations/{org_id}/summary/status",
+            f"/organisations/{_segment(org_id)}/summary/status",
         )
         json_data = await self._check_api_response(r)
         return EvnexGetOrgConnectorSummaryResponse.model_validate(
@@ -268,7 +280,7 @@ class Evnex:
         )
         r = await self._request(
             "GET",
-            f"/v2/apps/charge-points/{charge_point_id}",
+            f"/v2/apps/charge-points/{_segment(charge_point_id)}",
         )
         json_data = await self._check_api_response(r)
         return EvnexGetChargePointDetailResponse.model_validate(json_data).data
@@ -279,7 +291,7 @@ class Evnex:
     ) -> EvnexV3APIResponse[EvnexChargePointDetailV3]:
         r = await self._request(
             "GET",
-            f"/charge-points/{charge_point_id}",
+            f"/charge-points/{_segment(charge_point_id)}",
         )
         json_data = await self._check_api_response(r)
 
@@ -295,7 +307,7 @@ class Evnex:
         """
         r = await self._request(
             "POST",
-            f"/charge-points/{charge_point_id}/commands/get-solar",
+            f"/charge-points/{_segment(charge_point_id)}/commands/get-solar",
         )
         json_data = await self._check_api_response(r)
 
@@ -312,7 +324,7 @@ class Evnex:
         """
         r = await self._request(
             "POST",
-            f"/charge-points/{charge_point_id}/commands/get-override",
+            f"/charge-points/{_segment(charge_point_id)}/commands/get-override",
             timeout=15,
         )
         json_data = await self._check_api_response(r)
@@ -328,7 +340,7 @@ class Evnex:
         # Matches stop_charge_point's policy for the same reason.
         r = await self._request(
             "POST",
-            f"/charge-points/{charge_point_id}/commands/set-override",
+            f"/charge-points/{_segment(charge_point_id)}/commands/set-override",
             json={"connectorId": connector_id, "chargeNow": charge_now},
             timeout=10,
         )
@@ -345,7 +357,7 @@ class Evnex:
         """
         r = await self._request(
             "POST",
-            f"/charge-points/{charge_point_id}/commands/get-status",
+            f"/charge-points/{_segment(charge_point_id)}/commands/get-status",
         )
         json_data = await self._check_api_response(r)
 
@@ -361,7 +373,7 @@ class Evnex:
         """
         r = await self._request(
             "POST",
-            f"/charge-points/{charge_point_id}/commands/get-energy-meter-reading",
+            f"/charge-points/{_segment(charge_point_id)}/commands/get-energy-meter-reading",
         )
         json_data = await self._check_api_response(r)
 
@@ -379,7 +391,7 @@ class Evnex:
 
         r = await self._request(
             "GET",
-            f"/v2/apps/charge-points/{charge_point_id}/transactions",
+            f"/v2/apps/charge-points/{_segment(charge_point_id)}/transactions",
         )
         json_data = await self._check_api_response(r)
         return EvnexGetChargePointTransactionsResponse.model_validate(
@@ -392,7 +404,7 @@ class Evnex:
     ) -> list[EvnexChargePointSession]:
         r = await self._request(
             "GET",
-            f"/charge-points/{charge_point_id}/sessions",
+            f"/charge-points/{_segment(charge_point_id)}/sessions",
         )
         json_data = await self._check_api_response(r)
         return EvnexGetChargePointSessionsResponse.model_validate(json_data).data
@@ -420,7 +432,7 @@ class Evnex:
         logger.info("Stopping charging session")
         r = await self._request(
             "POST",
-            f"/v2/apps/organisations/{org_id}/charge-points/{charge_point_id}/commands/remote-stop-transaction",
+            f"/v2/apps/organisations/{_segment(org_id)}/charge-points/{_segment(charge_point_id)}/commands/remote-stop-transaction",
             # 'Connection': 'Keep-Alive'
             json={"connectorId": connector_id},
             timeout=timeout,
@@ -470,7 +482,7 @@ class Evnex:
         logger.info(f"Changing connector {connector_id} to {availability}")
         r = await self._request(
             "POST",
-            f"/v2/apps/organisations/{org_id}/charge-points/{charge_point_id}/commands/change-availability",
+            f"/v2/apps/organisations/{_segment(org_id)}/charge-points/{_segment(charge_point_id)}/commands/change-availability",
             json={"connectorId": connector_id, "changeAvailabilityType": availability},
             timeout=timeout,
         )
@@ -499,7 +511,7 @@ class Evnex:
         logger.info(f"Changing connector {connector_id} to {availability}")
         r = await self._request(
             "POST",
-            f"/v2/apps/organisations/{self.org_id}/charge-points/{charge_point_id}/commands/unlock-connector",
+            f"/v2/apps/organisations/{_segment(self._resolve_org_id(None))}/charge-points/{_segment(charge_point_id)}/commands/unlock-connector",
             json={"connectorId": connector_id, "changeAvailabilityType": availability},
             timeout=timeout,
         )
@@ -531,7 +543,7 @@ class Evnex:
 
         r = await self._request(
             "PUT",
-            f"/v2/apps/charge-points/{charge_point_id}/load-management",
+            f"/v2/apps/charge-points/{_segment(charge_point_id)}/load-management",
             json={
                 "chargingProfilePeriods": schedule,
                 "enabled": enabled,
@@ -572,7 +584,7 @@ class Evnex:
 
         r = await self._request(
             "PUT",
-            f"/v2/apps/charge-points/{charge_point_id}/charge-schedule",
+            f"/v2/apps/charge-points/{_segment(charge_point_id)}/charge-schedule",
             json={
                 "chargingProfilePeriods": schedule,
                 "enabled": enabled,
