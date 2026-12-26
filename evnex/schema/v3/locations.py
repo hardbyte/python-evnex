@@ -1,9 +1,11 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import Field
+
+from evnex.schema.base import EvnexModel
 
 
-class EvnexLocationAddress(BaseModel):
+class EvnexLocationAddress(EvnexModel):
     address1: str | None = None
     address2: str | None = None
     city: str | None = None
@@ -12,18 +14,18 @@ class EvnexLocationAddress(BaseModel):
     country: str | None = None
 
 
-class EvnexLocationCoordinates(BaseModel):
+class EvnexLocationCoordinates(EvnexModel):
     latitude: str | None = None
     longitude: str | None = None
 
 
-class EvnexLocationIcpDetails(BaseModel):
+class EvnexLocationIcpDetails(EvnexModel):
     electricityRetailer: str | None = None
     electricityDistributor: str | None = None
     networkConnectionPoint: str | None = None
 
 
-class EvnexLocationAttributes(BaseModel):
+class EvnexLocationAttributes(EvnexModel):
     name: str
     address: EvnexLocationAddress | None = None
     coordinates: EvnexLocationCoordinates | None = None
@@ -35,22 +37,22 @@ class EvnexLocationAttributes(BaseModel):
     timeZone: str | None = None
 
 
-class EvnexLocationChargePointRef(BaseModel):
+class EvnexLocationChargePointRef(EvnexModel):
     type: str
     id: str
 
 
-class EvnexLocationChargePoints(BaseModel):
+class EvnexLocationChargePoints(EvnexModel):
     data: list[EvnexLocationChargePointRef] = Field(default_factory=list)
 
 
-class EvnexLocationRelationships(BaseModel):
+class EvnexLocationRelationships(EvnexModel):
     chargePoints: EvnexLocationChargePoints = Field(
         default_factory=EvnexLocationChargePoints
     )
 
 
-class EvnexLocation(BaseModel):
+class EvnexLocation(EvnexModel):
     id: str
     type: str
     attributes: EvnexLocationAttributes
@@ -59,5 +61,5 @@ class EvnexLocation(BaseModel):
     )
 
 
-class EvnexGetLocationsResponse(BaseModel):
+class EvnexGetLocationsResponse(EvnexModel):
     data: list[EvnexLocation]

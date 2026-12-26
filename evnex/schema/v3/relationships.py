@@ -1,16 +1,16 @@
-from pydantic import BaseModel
+from evnex.schema.base import EvnexModel
 
 
-class EvnexRelationship(BaseModel):
+class EvnexRelationship(EvnexModel):
     id: str
     type: str
 
 
-class EvnexRelationshipWrapper(BaseModel):
+class EvnexRelationshipWrapper(EvnexModel):
     data: EvnexRelationship | None = None
 
 
-class EvnexRelationships(BaseModel):
+class EvnexRelationships(EvnexModel):
     chargePoint: EvnexRelationshipWrapper | None = None
     location: EvnexRelationshipWrapper | None = None
     organisation: EvnexRelationshipWrapper | None = None

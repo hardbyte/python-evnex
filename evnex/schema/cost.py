@@ -1,6 +1,6 @@
-from pydantic import BaseModel
+from evnex.schema.base import EvnexModel
 
 
-class EvnexCost(BaseModel):
+class EvnexCost(EvnexModel):
     currency: str | None = None
     cost: float | None = None

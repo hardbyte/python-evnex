@@ -20,7 +20,8 @@ from pathlib import Path
 import jwt
 
 from evnex.auth import AuthChallenge, EvnexAuth, TokenSet, TotpEnrollment
-from evnex.errors import ReauthenticationRequiredError
+from evnex.cli._output import echo
+from evnex.errors import EvnexAuthError, ReauthenticationRequiredError
 
 DEFAULT_CACHE = (
     Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
@@ -179,6 +180,7 @@ async def cmd_login(args: argparse.Namespace) -> None:
 
 async def cmd_logout(args: argparse.Namespace) -> None:
     cache: Path = args.token_cache
+    tokens = await asyncio.to_thread(_load_tokens, cache)
 
     def _remove() -> bool:
         if cache.is_file():
@@ -190,6 +192,18 @@ async def cmd_logout(args: argparse.Namespace) -> None:
         print(f"Removed cached session at {cache}")
     else:
         print("No cached session")
+
+    # After removing the file, so being offline never leaves tokens on disk
+    if tokens is not None:
+        try:
+            await EvnexAuth(tokens=tokens).sign_out()
+        except EvnexAuthError as err:
+            print(
+                f"Could not revoke the session with EVNEX: {err}\n"
+                "A copy of the deleted tokens would still work; change your "
+                "password if they may have been exposed.",
+                file=sys.stderr,
+            )
 
 
 async def cmd_status(args: argparse.Namespace) -> None:
@@ -203,7 +217,7 @@ async def cmd_status(args: argparse.Namespace) -> None:
         except jwt.InvalidTokenError:
             claims = {}
         identity = claims.get("email") or claims.get("cognito:username") or "unknown"
-    print(f"Signed in as: {identity}")
+    echo(f"Signed in as: {identity}")
     if tokens is not None and tokens.expires_at is not None:
         print(f"Access token expires: {tokens.expires_at.isoformat()}")
     print(f"Token cache: {args.token_cache}")
@@ -215,7 +229,7 @@ async def cmd_status(args: argparse.Namespace) -> None:
     print("MFA methods:")
     for method in status.enabled:
         marker = " (preferred)" if method == status.preferred else ""
-        print(f"  {method}{marker}")
+        echo(f"  {method}{marker}")
 
 
 async def cmd_change_password(args: argparse.Namespace) -> None:
@@ -320,7 +334,7 @@ def add_auth_commands(
     logout = auth_sub.add_parser(
         "logout",
         parents=[cache_flags],
-        help="delete the cached session tokens",
+        help="revoke the session and delete the cached tokens",
     )
     logout.set_defaults(func=cmd_logout)
 

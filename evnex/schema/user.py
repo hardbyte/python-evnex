@@ -2,12 +2,11 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel
-
+from evnex.schema.base import EvnexModel
 from evnex.schema.org import EvnexOrgBrief
 
 
-class EvnexUserDetail(BaseModel):
+class EvnexUserDetail(EvnexModel):
     id: UUID
     createdDate: datetime
     updatedDate: datetime
@@ -18,5 +17,5 @@ class EvnexUserDetail(BaseModel):
     type: Literal["User", "Installer"] = "User"
 
 
-class EvnexGetUserResponse(BaseModel):
+class EvnexGetUserResponse(EvnexModel):
     data: EvnexUserDetail
