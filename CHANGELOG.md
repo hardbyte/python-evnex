@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ### Added
 - `EvnexAuth.sign_out()` revokes the refresh token; `evnex auth logout` now uses it.
+- Session attributes `cost`, `energyUsage` and `chargingConfiguration`: the session cost over all tariffs as shown in the Evnex app (grid at the import rate, solar at the export rate), its energy split per tariff, and the tariffs that applied. The legacy `totalCost` prices only grid energy at a single flat rate (#129).
 ### Changed
 - Validation errors no longer quote the API response, and unsuccessful response
   bodies are logged at DEBUG instead of WARNING, to keep account data out of logs.
