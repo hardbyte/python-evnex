@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Added
+### Changed
+### Removed
+
+## 0.7.2 - 2026-12-28
+### Added
 - `EvnexAuth.sign_out()` revokes the refresh token; `evnex auth logout` now uses it.
 - Session attributes `cost`, `energyUsage` and `chargingConfiguration`: the session cost over all tariffs as shown in the Evnex app (grid at the import rate, solar at the export rate), its energy split per tariff, and the tariffs that applied. The legacy `totalCost` prices only grid energy at a single flat rate (#129).
 ### Changed
@@ -16,7 +21,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   raises `ReauthenticationRequiredError` only when Cognito rejects the session, and
   lets other `ClientError`s through.
 - The CLI replaces control characters in names that come from the API.
-### Removed
 
 ## 0.4.5 - 2024-08-21
 
